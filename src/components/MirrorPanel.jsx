@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Radar,
   Ear,
@@ -77,14 +77,30 @@ export default function MirrorPanel({
   onSelectRewriteIndex,
 }) {
   const [copiedIndex, setCopiedIndex] = useState(null);
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleCopiedReset = (idx) => {
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+    }
+    setCopiedIndex(idx);
+    copyTimerRef.current = setTimeout(() => {
+      setCopiedIndex((prev) => (prev === idx ? null : prev));
+    }, 1800);
+  };
 
   const handleCopy = async (text, idx) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedIndex(idx);
-      setTimeout(() => {
-        setCopiedIndex((prev) => (prev === idx ? null : prev));
-      }, 1800);
+      scheduleCopiedReset(idx);
     } catch {
       // Fallback for restricted clipboard environments
       const textarea = document.createElement('textarea');
@@ -95,10 +111,7 @@ export default function MirrorPanel({
       textarea.select();
       try {
         document.execCommand('copy');
-        setCopiedIndex(idx);
-        setTimeout(() => {
-          setCopiedIndex((prev) => (prev === idx ? null : prev));
-        }, 1800);
+        scheduleCopiedReset(idx);
       } finally {
         document.body.removeChild(textarea);
       }
@@ -112,6 +125,7 @@ export default function MirrorPanel({
     <section
       className={`mirror-column ${isAnalyzing ? 'is-scanning' : ''}`}
       aria-label="ToneCheck Mirror Analysis Output"
+      aria-live="polite"
     >
       {/* 1. Backfire Probability Score Card */}
       <div className="glass-card panel-card">

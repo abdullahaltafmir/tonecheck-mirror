@@ -185,7 +185,7 @@ export default function App() {
               <span className="version-badge mono">v1.0</span>
             </div>
             <p className="brand-tagline">
-              Pre-send emotional wind-tunnel &amp; subtext radar
+              Pre-send emotional wind-tunnel &amp; subtext radar — catch risky phrasing before hitting send
             </p>
           </div>
         </div>
@@ -201,6 +201,13 @@ export default function App() {
       <main className="dashboard-grid">
         {/* LEFT COLUMN: Input & Calibration */}
         <section className="glass-card input-column" aria-label="Draft and Tone Calibration">
+          <div className="input-intro">
+            <h2 className="input-intro-title">Test High-Stakes Messages Before Sending</h2>
+            <p className="input-intro-desc">
+              Paste a nervous draft, pick your recipient, and tune tone sliders to uncover hidden subtext and get 3 calibrated rewrites.
+            </p>
+          </div>
+
           {/* 1. Disaster Draft Presets */}
           <div className="section-block">
             <div className="section-label-row">
@@ -219,6 +226,7 @@ export default function App() {
                   <button
                     key={preset.id}
                     type="button"
+                    aria-pressed={isActive}
                     className={`preset-pill ${isActive ? 'active' : ''}`}
                     onClick={() => handleSelectPreset(preset)}
                   >
@@ -247,6 +255,7 @@ export default function App() {
                   <button
                     key={persona.id}
                     type="button"
+                    aria-pressed={isSelected}
                     className={`persona-pill ${isSelected ? 'active' : ''}`}
                     onClick={() => handleSelectPersona(persona.id)}
                   >
@@ -257,6 +266,7 @@ export default function App() {
 
               <button
                 type="button"
+                aria-pressed={isCustomPersona}
                 className={`persona-pill custom-trigger ${isCustomPersona ? 'active' : ''}`}
                 onClick={() => setIsCustomPersona(true)}
               >
@@ -317,9 +327,11 @@ export default function App() {
               placeholder="Paste the email, Slack ping, or text you're nervous about sending..."
               rows={5}
               className="draft-textarea"
+              aria-invalid={Boolean(errorMsg)}
+              aria-describedby={errorMsg ? 'draft-error-msg' : undefined}
             />
             {errorMsg && (
-              <div className="inline-error" role="alert">
+              <div id="draft-error-msg" className="inline-error" role="alert">
                 <AlertCircle size={14} />
                 <span>{errorMsg}</span>
               </div>

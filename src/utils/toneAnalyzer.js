@@ -19,7 +19,7 @@ export function deriveRiskLabel(score) {
   return 'Low Risk — Ready to Send';
 }
 
-function normalizeAnalysisResult(raw, fallbackDraft = '') {
+export function normalizeAnalysisResult(raw, fallbackDraft = '') {
   if (!raw || typeof raw !== 'object') {
     throw new Error('Malformed JSON analysis payload');
   }
@@ -226,26 +226,19 @@ export function analyzeLocally({ draft, persona, sliders }) {
   const confidenceDelta = (sliders.confidence - 75) / 100;
 
   if (matchedPreset) {
-    // Keep initial/preset faithful while subtly responding to slider changes
+    // Keep preset core faithful while responding dynamically to slider calibration
     const sliderShift = Math.round(
       -warmthDelta * 8 + directnessDelta * 5 - confidenceDelta * 3
     );
     const adjustedScore = clampScore(matchedPreset.analysis.riskScore + sliderShift);
 
-    const calibrationNote =
-      sliders.warmth >= 80
-        ? ' (Extra empathy cushion applied.)'
-        : sliders.directness >= 80
-          ? ' (Tightened for high directness.)'
-          : '';
-
     return {
       ...matchedPreset.analysis,
       riskScore: adjustedScore,
       riskLabel: deriveRiskLabel(adjustedScore),
-      rewrites: matchedPreset.analysis.rewrites.map((rw, i) => ({
+      rewrites: matchedPreset.analysis.rewrites.map((rw) => ({
         style: rw.style,
-        text: i === 0 && calibrationNote ? rw.text : rw.text,
+        text: rw.text,
       })),
     };
   }
@@ -452,10 +445,12 @@ export async function analyzeTone({ draft, persona, sliders }) {
     } catch (err) {
       // Bulletproof fallback: silently transition to local wind-tunnel engine
       const fallbackResult = analyzeLocally({ draft, persona, sliders });
+      const rawMessage = err instanceof Error ? err.message : 'API unavailable';
+      const safeReason = rawMessage.replace(/key=[^&\s]+/gi, 'key=[REDACTED]');
       return {
         result: fallbackResult,
         source: 'local',
-        fallbackReason: err instanceof Error ? err.message : 'API unavailable',
+        fallbackReason: safeReason,
       };
     }
   }
